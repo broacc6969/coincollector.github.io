@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Coin Collector</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+        * {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+        }
+        #gameContainer {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #000;
+        }
+        canvas {
+            image-rendering: -moz-crisp-edges;
+            image-rendering: -webkit-crisp-edges;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+        body { 
+            background-color: #000000;
+            font-family: 'Press Start 2P', cursive;
+            margin: 0;
+            padding: 0;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+        }
+        /* Home Screen Styles */
+        #homeScreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            color: #00ff00;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 3;
+        }
+        #homeScreen h1 {
+            font-size: 3em;
+            margin-bottom: 40px;
+            text-shadow: 4px 4px #ff0000;
+        }
+        #controls {
+            background: rgba(0, 0, 0, 0.7);
+            padding: 20px;
+            border: 3px solid #00ff00;
+            margin-bottom: 20px;
+        }
+        #controls p {
+            margin: 15px 0;
+            font-size: 0.8em;
+        }
+        #highScoreDisplay {
+            font-size: 1.2em;
+            margin-bottom: 20px;
+            color: #00ff00;
+            text-shadow: 2px 2px #ff0000;
+        }
+        #startButton {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 1.5em;
+            padding: 20px 40px;
+            background: #000000;
+            color: #00ff00;
+            border: 3px solid #00ff00;
+            cursor: pointer;
+        }
+        #startButton:hover {
+            background: #00ff00;
+            color: #000000;
+        }
+        /* Game Styles */
+        #scoreBoard {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            display: none;
+            gap: 40px;
+            color: #00ff00;
+            font-size: 24px;
+            text-shadow: 2px 2px #ff0000;
+            z-index: 1;
+        }
+        #gameOver {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #ff0000;
+            text-align: center;
+            background: rgba(0, 0, 0, 0.9);
+            padding: 40px;
+            border: 3px solid #00ff00;
+            z-index: 2;
+            display: none;
+        }
+        #gameOver button {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 18px;
+            padding: 15px 30px;
+            margin-top: 30px;
+            background: #000000;
+            color: #00ff00;
+            border: 2px solid #00ff00;
+            cursor: pointer;
+        }
+        #gameOver button:hover {
+            background: #00ff00;
+            color: #000000;
+        }
+        /* Achievement Styles */
+        #achievement {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #00ff00;
+            text-align: center;
+            background: rgba(0, 0, 0, 0.9);
+            padding: 20px;
+            border: 3px solid #00ff00;
+            z-index: 4;
+            display: none;
+            font-size: 1.5em;
+        }
+        #fullscreenButton {
+            display: none;
+        }
+        #hitboxToggle {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 14px;
+            padding: 10px 20px;
+            background: #000000;
+            color: #00ff00;
+            border: 2px solid #00ff00;
+            cursor: pointer;
+            z-index: 5;
+        }
+        #hitboxToggle:hover {
+            background: #00ff00;
+            color: #000000;
+        }
+    </style>
+</head>
+<body>
+    <!-- Game Container -->
+    <div id="gameContainer">
+        <canvas id="gameCanvas"></canvas>
+    </div>
+
+    <!-- Home Screen -->
+    <div id="homeScreen">
+        <h1>COIN COLLECTOR</h1>
+        <div id="controls">
+            <p>CONTROLS:</p>
+            <p>↑ W / Arrow Up - Move Up</p>
+            <p>↓ S / Arrow Down - Move Down</p>
+            <p>← A / Arrow Left - Move Left</p>
+            <p>→ D / Arrow Right - Move Right</p>
+            <p>F - Toggle Fullscreen</p>
+            <p>H - Toggle Hitboxes</p>
+        </div>
+        <div id="highScoreDisplay">HIGH SCORE: <span id="homeHighScore">0000</span></div>
+        <button id="startButton" onclick="startGame()">START GAME</button>
+    </div>
+
+    <!-- Game Elements -->
+    <div id="scoreBoard">
+        <div class="score">SCORE: <span id="currentScore">0000</span></div>
+        <div class="score">HIGH: <span id="highScore">0000</span></div>
+    </div>
+    <div id="gameOver">
+        <h2>GAME OVER!</h2>
+        <p>FINAL SCORE: <span id="finalScore">0000</span></p>
+        <p>HIGH SCORE: <span id="finalHighScore">0000</span></p>
+        <button onclick="restartGame()">PLAY AGAIN</button>
+    </div>
+
+    <!-- Achievement Popup -->
+    <div id="achievement">
+        <p>ACHIEVEMENT UNLOCKED!</p>
+        <p>Reached 1000 Points!</p>
+    </div>
+
+    <!-- Fullscreen Button (hidden) -->
+    <button id="fullscreenButton" onclick="toggleFullscreen()">FULLSCREEN</button>
+
+    <!-- Hitbox Toggle Button -->
+    <button id="hitboxToggle" onclick="toggleHitboxes()">TOGGLE HITBOXES (H)</button>
+
+    <audio id="coinSound">
+        <source src="coin-sound.mp3" type="audio/mpeg">
+        Your browser does not support the audio element.
+    </audio>
+
+    <script>
+        // Canvas setup
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const gameContainer = document.getElementById('gameContainer');
+        
+        // Set high resolution game dimensions
+        const GAME_WIDTH = 1920;
+        const GAME_HEIGHT = 1080;
+
+        // Game settings
+        let showHitboxes = false;
+        let hitboxPadding = {
+            player: 10,    // Very tight hitbox for player (40px becomes 20px)
+            coin: 2,       // Larger hitbox for coins (20px becomes 16px)
+            bigCoin: 5,    // Larger hitbox for big coins (40px becomes 30px)
+            enemy: 15      // Tight hitbox for enemies (40px becomes 10px)
+        };
+
+        function resizeCanvas() {
+            const windowRatio = window.innerWidth / window.innerHeight;
+            const gameRatio = GAME_WIDTH / GAME_HEIGHT;
+            
+            if (windowRatio < gameRatio) {
+                const scale = window.innerWidth / GAME_WIDTH;
+                canvas.style.width = window.innerWidth + 'px';
+                canvas.style.height = (GAME_HEIGHT * scale) + 'px';
+            } else {
+                const scale = window.innerHeight / GAME_HEIGHT;
+                canvas.style.height = window.innerHeight + 'px';
+                canvas.style.width = (GAME_WIDTH * scale) + 'px';
+            }
+            
+            canvas.width = GAME_WIDTH;
+            canvas.height = GAME_HEIGHT;
+        }
+
+        // Fullscreen functionality
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(err => {
+                    console.log(`Error attempting to enable fullscreen: ${err.message}`);
+                });
+            } else {
+                if (document.exitFullscreen) {
+                    document.exitFullscreen();
+                }
+            }
+        }
+
+        // Toggle hitbox visibility
+        function toggleHitboxes() {
+            showHitboxes = !showHitboxes;
+            document.getElementById('hitboxToggle').textContent = 
+                showHitboxes ? 'HIDE HITBOXES (H)' : 'SHOW HITBOXES (H)';
+        }
+
+        // Handle fullscreen change
+        document.addEventListener('fullscreenchange', () => {
+            resizeCanvas();
+        });
+
+        window.addEventListener('resize', () => {
+            resizeCanvas();
+        });
+
+        // Initialize
+        resizeCanvas();
+
+        // Game state
+        let player = {
+            x: GAME_WIDTH / 2,
+            y: GAME_HEIGHT / 2,
+            size: 40,
+            speed: 8,
+            score: 0,
+            direction: { x: 0, y: 0 },
+            get hitbox() {
+                return {
+                    x: this.x - this.size/2 + hitboxPadding.player,
+                    y: this.y - this.size/2 + hitboxPadding.player,
+                    width: this.size - hitboxPadding.player * 2,
+                    height: this.size - hitboxPadding.player * 2
+                };
+            }
+        };
+
+        let coins = [];
+        let bigCoins = [];
+        let enemies = [];
+        let keys = {};
+        let gameRunning = false;
+        let achievementShown = false;
+
+        // Initialize high score from localStorage
+        let highScore = parseInt(localStorage.getItem('highScore')) || 0;
+        document.getElementById('homeHighScore').textContent = highScore.toString().padStart(4, '0');
+        document.getElementById('highScore').textContent = highScore.toString().padStart(4, '0');
+
+        // Audio element
+        const coinSound = document.getElementById('coinSound');
+
+        function startGame() {
+            document.getElementById('homeScreen').style.display = 'none';
+            document.getElementById('scoreBoard').style.display = 'flex';
+            gameRunning = true;
+            achievementShown = false;
+            initGame();
+            gameLoop();
+        }
+
+        function initGame() {
+            player.x = GAME_WIDTH / 2;
+            player.y = GAME_HEIGHT / 2;
+            player.score = 0;
+            player.direction = { x: 0, y: 0 };
+            
+            coins = [];
+            for (let i = 0; i < 15; i++) {
+                coins.push(createCoin());
+            }
+
+            bigCoins = [];
+            for (let i = 0; i < 3; i++) {
+                bigCoins.push(createBigCoin());
+            }
+
+            enemies = [];
+            for (let i = 0; i < 7; i++) {
+                enemies.push(createEnemy());
+            }
+        }
+
+        function createCoin() {
+            const coin = {
+                x: Math.random() * (GAME_WIDTH - 30),
+                y: Math.random() * (GAME_HEIGHT - 30),
+                size: 20,
+                value: 10,
+                get hitbox() {
+                    return {
+                        x: this.x - this.size/2 + hitboxPadding.coin,
+                        y: this.y - this.size/2 + hitboxPadding.coin,
+                        width: this.size - hitboxPadding.coin * 2,
+                        height: this.size - hitboxPadding.coin * 2
+                    };
+                }
+            };
+            return coin;
+        }
+
+        function createBigCoin() {
+            const bigCoin = {
+                x: Math.random() * (GAME_WIDTH - 50),
+                y: Math.random() * (GAME_HEIGHT - 50),
+                size: 40,
+                value: 50,
+                get hitbox() {
+                    return {
+                        x: this.x - this.size/2 + hitboxPadding.bigCoin,
+                        y: this.y - this.size/2 + hitboxPadding.bigCoin,
+                        width: this.size - hitboxPadding.bigCoin * 2,
+                        height: this.size - hitboxPadding.bigCoin * 2
+                    };
+                }
+            };
+            return bigCoin;
+        }
+
+        function createEnemy() {
+            const angle = Math.random() * Math.PI * 2;
+            const enemy = {
+                x: Math.random() * GAME_WIDTH,
+                y: Math.random() * GAME_HEIGHT,
+                size: 40,
+                speed: 4,
+                dx: Math.cos(angle) * 4,
+                dy: Math.sin(angle) * 4,
+                get hitbox() {
+                    return {
+                        x: this.x - this.size/2 + hitboxPadding.enemy,
+                        y: this.y - this.size/2 + hitboxPadding.enemy,
+                        width: this.size - hitboxPadding.enemy * 2,
+                        height: this.size - hitboxPadding.enemy * 2
+                    };
+                }
+            };
+            return enemy;
+        }
+
+        // Precise rectangle-rectangle collision
+        function checkCollision(obj1, obj2) {
+            return obj1.hitbox.x < obj2.hitbox.x + obj2.hitbox.width &&
+                   obj1.hitbox.x + obj1.hitbox.width > obj2.hitbox.x &&
+                   obj1.hitbox.y < obj2.hitbox.y + obj2.hitbox.height &&
+                   obj1.hitbox.y + obj1.hitbox.height > obj2.hitbox.y;
+        }
+
+        function gameLoop() {
+            if (!gameRunning) return;
+
+            // Clear canvas
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+
+            // Update game state
+            updatePlayer();
+            updateEnemies();
+            checkCollisions();
+            drawElements();
+
+            // Draw hitboxes if enabled
+            if (showHitboxes) {
+                drawHitboxes();
+            }
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        function drawHitboxes() {
+            ctx.strokeStyle = 'rgba(0, 255, 255, 0.5)';
+            ctx.lineWidth = 2;
+            
+            // Draw player hitbox
+            ctx.strokeRect(
+                player.hitbox.x, 
+                player.hitbox.y, 
+                player.hitbox.width, 
+                player.hitbox.height
+            );
+            
+            // Draw coin hitboxes
+            ctx.strokeStyle = 'rgba(255, 255, 0, 0.5)';
+            coins.forEach(coin => {
+                ctx.strokeRect(
+                    coin.hitbox.x,
+                    coin.hitbox.y,
+                    coin.hitbox.width,
+                    coin.hitbox.height
+                );
+            });
+            
+            // Draw big coin hitboxes
+            ctx.strokeStyle = 'rgba(255, 165, 0, 0.5)';
+            bigCoins.forEach(coin => {
+                ctx.strokeRect(
+                    coin.hitbox.x,
+                    coin.hitbox.y,
+                    coin.hitbox.width,
+                    coin.hitbox.height
+                );
+            });
+            
+            // Draw enemy hitboxes
+            ctx.strokeStyle = 'rgba(255, 0, 0, 0.5)';
+            enemies.forEach(enemy => {
+                ctx.strokeRect(
+                    enemy.hitbox.x,
+                    enemy.hitbox.y,
+                    enemy.hitbox.width,
+                    enemy.hitbox.height
+                );
+            });
+        }
+
+        function updatePlayer() {
+            let moved = false;
+            
+            if (keys.ArrowLeft || keys.a) {
+                player.x -= player.speed;
+                player.direction = { x: -1, y: 0 };
+                moved = true;
+            }
+            if (keys.ArrowRight || keys.d) {
+                player.x += player.speed;
+                player.direction = { x: 1, y: 0 };
+                moved = true;
+            }
+            if (keys.ArrowUp || keys.w) {
+                player.y -= player.speed;
+                player.direction = { x: 0, y: -1 };
+                moved = true;
+            }
+            if (keys.ArrowDown || keys.s) {
+                player.y += player.speed;
+                player.direction = { x: 0, y: 1 };
+                moved = true;
+            }
+
+            if ((keys.ArrowLeft || keys.a) && (keys.ArrowUp || keys.w)) {
+                player.direction = { x: -1, y: -1 };
+            }
+            if ((keys.ArrowLeft || keys.a) && (keys.ArrowDown || keys.s)) {
+                player.direction = { x: -1, y: 1 };
+            }
+            if ((keys.ArrowRight || keys.d) && (keys.ArrowUp || keys.w)) {
+                player.direction = { x: 1, y: -1 };
+            }
+            if ((keys.ArrowRight || keys.d) && (keys.ArrowDown || keys.s)) {
+                player.direction = { x: 1, y: 1 };
+            }
+
+            if (!moved && player.direction.x === 0 && player.direction.y === 0) {
+                player.direction = { x: 1, y: 0 };
+            }
+
+            player.x = Math.max(player.size/2, Math.min(GAME_WIDTH - player.size/2, player.x));
+            player.y = Math.max(player.size/2, Math.min(GAME_HEIGHT - player.size/2, player.y));
+        }
+
+        function updateEnemies() {
+            enemies.forEach(enemy => {
+                enemy.x += enemy.dx;
+                enemy.y += enemy.dy;
+
+                if (enemy.x <= enemy.size/2 || enemy.x >= GAME_WIDTH - enemy.size/2) enemy.dx *= -1;
+                if (enemy.y <= enemy.size/2 || enemy.y >= GAME_HEIGHT - enemy.size/2) enemy.dy *= -1;
+            });
+        }
+
+        function checkCollisions() {
+            // Regular coin collection
+            coins = coins.filter(coin => {
+                if (checkCollision(player, coin)) {
+                    player.score += coin.value;
+                    document.getElementById('currentScore').textContent = player.score.toString().padStart(4, '0');
+                    updateHighScore();
+                    coinSound.currentTime = 0;
+                    coinSound.play();
+                    addEnemy();
+                    return false;
+                }
+                return true;
+            });
+
+            // Big coin collection
+            bigCoins = bigCoins.filter(coin => {
+                if (checkCollision(player, coin)) {
+                    player.score += coin.value;
+                    document.getElementById('currentScore').textContent = player.score.toString().padStart(4, '0');
+                    updateHighScore();
+                    coinSound.currentTime = 0;
+                    coinSound.play();
+                    addEnemy();
+                    return false;
+                }
+                return true;
+            });
+
+            while (coins.length < 15) {
+                coins.push(createCoin());
+            }
+            while (bigCoins.length < 3) {
+                bigCoins.push(createBigCoin());
+            }
+
+            // Enemy collision
+            if (enemies.some(enemy => checkCollision(player, enemy))) {
+                endGame();
+            }
+
+            if (player.score >= 1000 && !achievementShown) {
+                showAchievement();
+                achievementShown = true;
+            }
+        }
+
+        function addEnemy() {
+            enemies.push(createEnemy());
+        }
+
+        function showAchievement() {
+            const achievement = document.getElementById('achievement');
+            achievement.style.display = 'block';
+            setTimeout(() => {
+                achievement.style.display = 'none';
+            }, 3000);
+        }
+
+        function drawArrow(x, y, size, direction) {
+            ctx.fillStyle = '#0f0';
+            
+            let angle = Math.atan2(direction.y, direction.x);
+            
+            if (direction.x === 0 && direction.y === 0) {
+                angle = 0;
+            }
+            
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(angle);
+            
+            ctx.beginPath();
+            ctx.moveTo(size/2, 0);
+            ctx.lineTo(-size/2, -size/2);
+            ctx.lineTo(-size/4, 0);
+            ctx.lineTo(-size/2, size/2);
+            ctx.closePath();
+            ctx.fill();
+            
+            ctx.restore();
+        }
+
+        function drawElements() {
+            // Draw player
+            drawArrow(player.x, player.y, player.size, player.direction);
+
+            // Draw regular coins
+            ctx.fillStyle = '#ff0';
+            coins.forEach(coin => {
+                ctx.beginPath();
+                ctx.arc(coin.x, coin.y, coin.size/2, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // Draw big coins
+            ctx.fillStyle = '#ffa500';
+            bigCoins.forEach(coin => {
+                ctx.beginPath();
+                ctx.arc(coin.x, coin.y, coin.size/2, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // Draw enemies
+            ctx.fillStyle = '#ff0000';
+            enemies.forEach(enemy => {
+                ctx.beginPath();
+                ctx.arc(enemy.x, enemy.y, enemy.size/2, 0, Math.PI * 2);
+                ctx.fill();
+            });
+        }
+
+        function updateHighScore() {
+            if (player.score > highScore) {
+                highScore = player.score;
+                localStorage.setItem('highScore', highScore);
+                document.getElementById('highScore').textContent = highScore.toString().padStart(4, '0');
+                document.getElementById('homeHighScore').textContent = highScore.toString().padStart(4, '0');
+            }
+        }
+
+        function endGame() {
+            gameRunning = false;
+            document.getElementById('finalScore').textContent = player.score.toString().padStart(4, '0');
+            document.getElementById('finalHighScore').textContent = highScore.toString().padStart(4, '0');
+            document.getElementById('gameOver').style.display = 'block';
+            document.getElementById('scoreBoard').style.display = 'none';
+        }
+
+        function restartGame() {
+            document.getElementById('gameOver').style.display = 'none';
+            startGame();
+        }
+
+        // Event listeners
+        window.addEventListener('keydown', e => {
+            keys[e.key] = true;
+            if (e.key.toLowerCase() === 'f') {
+                toggleFullscreen();
+            }
+            if (e.key.toLowerCase() === 'h') {
+                toggleHitboxes();
+            }
+        });
+        window.addEventListener('keyup', e => keys[e.key] = false);
+        window.addEventListener('resize', resizeCanvas);
+    </script>
+</body>
+</html>
